@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<script>
+  (function() {
+    var GA_ID = 'G-Y0LH38Q9RY';
+    var isLocalDev = ['localhost', '127.0.0.1', ''].includes(location.hostname);
+    if (isLocalDev) return;
+    try { if (/[?&]no_ga=0/.test(location.search)) localStorage.removeItem('no_ga'); if (/[?&]no_ga=1/.test(location.search)) localStorage.setItem('no_ga', '1'); if (localStorage.getItem('no_ga') === '1') return; } catch (e) {}
+    var gaQ = new URLSearchParams(location.search); if (gaQ.get('obs') === '1' || gaQ.get('panel') === '1' || gaQ.get('no_ga') === '1') return;
+    var s = document.createElement('script');
+    s.async = true;
+    s.src = 'https://www.googletagmanager.com/gtag/js?id=' + GA_ID;
+    document.head.appendChild(s);
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){ dataLayer.push(arguments); }
+    gtag('js', new Date());
+    gtag('config', GA_ID);
+    document.addEventListener('click', function(e) {
+      var a = e.target && e.target.closest ? e.target.closest('a[href*="booth.pm"]:not([href*="/search"])') : null;
+      if (!a) return;
+      gtag('event', 'booth_click', { link_url: a.href, link_id: a.id || '', link_text: (a.textContent || '').trim().slice(0, 40) });
+    });
+  })();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="OBS Studioのブラウザソースに貼って、勝ち負け・ガチャの回数・死亡回数などを自分で数え、配信画面に出せる無料ツール。わんコメなどの連携なし・登録不要。目標と進み具合のバー・4つまで・5デザインは買い切り版(&#165;500)。">
+<link rel="canonical" href="https://uuhai0625.github.io/haishin-counter/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:title" content="配信カウンターメーカー(OBS Studio用)|勝ち負け・ガチャ・死亡回数を数えて配信画面に出す・無料">
+<meta property="og:description" content="OBS Studioのブラウザソースに貼って、勝ち負け・ガチャの回数・死亡回数などを自分で数え、配信画面に出せる無料ツール。わんコメなどの連携なし・登録不要。目標と進み具合のバー・4つまで・5デザインは買い切り版(&#165;500)。">
+<meta property="og:url" content="https://uuhai0625.github.io/haishin-counter/">
+<meta property="og:image" content="https://uuhai0625.github.io/haishin-counter/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<title>配信カウンターメーカー(OBS Studio用)|勝ち負け・ガチャ・死亡回数を数えて配信画面に出す・無料</title>
+<style>
+  :root {
+    --bg: #f3f4f8; --panel: #ffffff; --border: #dde0ea; --field-border: #848a99;
+    --text: #22252e; --muted: #585f6c; --accent: #1f7a4d; --accent-dark: #17603c;
+    --soft: #e8f5ee; --warn-bg: #fff4e0; --warn-text: #7a4b00; --locked: #aab0bd;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif; background: var(--bg); color: var(--text); line-height: 1.7; }
+  header { background: linear-gradient(135deg, #123d2a, #1f7a4d 60%, #17603c); color: #fff; padding: 24px 20px 18px; text-align: center; }
+  header h1 { margin: 0 0 6px; font-size: 1.4rem; }
+  header p { margin: 0; font-size: .9rem; }
+  main { max-width: 960px; margin: 0 auto; padding: 22px 16px 50px; }
+  section.card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; margin-bottom: 18px; }
+  section.card h2 { margin: 0 0 8px; font-size: 1.05rem; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .desc { color: var(--muted); font-size: .84rem; margin: 0 0 12px; }
+  .fine { color: var(--muted); font-size: .8rem; margin: 8px 0 0; }
+  .badge { display: inline-block; font-size: .72rem; padding: 2px 8px; border-radius: 999px; background: #fff1cc; color: #6e4d00; font-weight: bold; }
+  .hidden { display: none !important; }
+  .steps-top { display: flex; gap: 8px; flex-wrap: wrap; font-size: .84rem; margin: 0 0 16px; }
+  .steps-top span { background: var(--panel); border: 1px solid var(--border); border-radius: 999px; padding: 4px 12px; }
+  label.field { display: block; margin-bottom: 12px; }
+  .lbl { font-size: .85rem; font-weight: bold; display: block; }
+  .hint { font-size: .78rem; color: var(--muted); font-weight: normal; display: block; margin-top: 2px; }
+  input[type=text], input[type=number], select { width: 100%; margin-top: 5px; padding: 8px 10px; min-height: 44px; border: 1px solid var(--field-border); border-radius: 8px; font-size: 1rem; font-family: inherit; background: #fff; color: var(--text); }
+  input[type=color] { width: 100%; height: 44px; margin-top: 5px; border: 1px solid var(--field-border); border-radius: 8px; background: #fff; padding: 2px; }
+  .row2, .row3 { display: flex; gap: 12px; }
+  .row2 > *, .row3 > * { flex: 1; min-width: 0; }
+  label.check { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: .88rem; cursor: pointer; }
+  label.check input { width: 20px; height: 20px; margin: 0; flex-shrink: 0; }
+  fieldset.plain { border: none; padding: 0; margin: 0 0 12px; }
+  fieldset.plain legend { font-size: .85rem; font-weight: bold; padding: 0; margin-bottom: 5px; }
+  .seg { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
+  .seg label { min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 6px; text-align: center; line-height: 1.3;
+    border: 1px solid var(--field-border); border-radius: 8px; padding: 6px 10px; font-size: .86rem; cursor: pointer; background: #fff; }
+  .seg label input { margin: 0; }
+  .seg label.on { border-color: var(--accent); background: var(--soft); font-weight: bold; }
+  .seg label.pro { border-style: dashed; }
+  .seg label .tag { display: block; font-size: .7rem; color: #6e4d00; font-weight: normal; }
+  .seg label:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .btn-row { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .btn { min-height: 44px; padding: 9px 16px; border-radius: 8px; font-size: .88rem; cursor: pointer; border: 1px solid var(--field-border); background: #fff; color: var(--text); font-family: inherit; text-decoration: none; display: inline-flex; align-items: center; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: bold; }
+  .btn:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent-dark); outline-offset: 2px; }
+  .status { font-size: .82rem; color: var(--muted); margin-top: 6px; min-height: 1.2em; }
+  .preview-box { margin-top: 6px; border-radius: 10px; position: relative; overflow: hidden; height: 220px;
+    background-color: #3a3f4a;
+    background-image: linear-gradient(45deg, #444a56 25%, transparent 25%), linear-gradient(-45deg, #444a56 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #444a56 75%), linear-gradient(-45deg, transparent 75%, #444a56 75%);
+    background-size: 24px 24px; background-position: 0 0, 0 12px, 12px -12px, -12px 0; }
+  .preview-box .pv { position: absolute; inset: 20px; }
+  .sample-ribbon { position: absolute; left: 10px; top: 10px; background: #fff1cc; color: #6e4d00; font-size: .8rem; font-weight: bold; padding: 4px 10px; border-radius: 999px; z-index: 5; }
+  .url-box { width: 100%; min-height: 64px; padding: 10px; border: 1px solid var(--field-border); border-radius: 8px; font-family: Consolas, monospace; font-size: .82rem; word-break: break-all; background: #fafbfc; }
+  textarea.notes { width: 100%; min-height: 110px; margin-top: 5px; padding: 8px 10px; border: 1px solid var(--field-border); border-radius: 8px; font-size: 1rem; font-family: inherit; line-height: 1.6; }
+  ol.steps { padding-left: 1.3em; font-size: .88rem; margin: 6px 0 0; }
+  ol.steps li { margin-bottom: 4px; }
+  .notice { font-size: .84rem; background: var(--warn-bg); color: var(--warn-text); border-radius: 8px; padding: 8px 12px; margin: 8px 0 0; }
+  .locked-panel { border: 1px dashed var(--locked); border-radius: 10px; padding: 16px; text-align: center; color: var(--muted); background: #fafbfc; }
+  .locked-panel .feat-list { text-align: left; max-width: 580px; margin: 10px auto; font-size: .86rem; padding-left: 1.2em; color: var(--text); }
+  .buy-btn { display: inline-block; margin-top: 8px; background: var(--accent-dark); color: #fff; font-weight: bold; padding: 11px 22px; border-radius: 999px; text-decoration: none; font-size: .9rem; }
+  footer { max-width: 960px; margin: 0 auto; padding: 0 16px 40px; font-size: .8rem; color: var(--muted); }
+  footer a { color: var(--muted); }
+  @media (max-width: 600px) { .row2, .row3 { flex-direction: column; gap: 0; } section.card { padding: 16px 14px; } }
+
+  /* ===== カウンターの表示(ソースの大きさに合わせて文字の大きさが決まる) ===== */
+  .hc { position: absolute; inset: 0; display: flex; gap: calc(var(--u) * .4); align-items: stretch; justify-content: center; --ac: #46d18a; --u: 40px; color: #fff;
+    font-family: "Hiragino Kaku Gothic ProN", "BIZ UDPGothic", "Yu Gothic UI", "Meiryo", sans-serif; font-weight: 700; user-select: none; }
+  .hc.col { flex-direction: column; }
+  .hc .hc-item { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; padding: calc(var(--u) * .2) calc(var(--u) * .45); cursor: pointer; position: relative; }
+  .hc .hc-top { display: flex; align-items: baseline; justify-content: space-between; gap: calc(var(--u) * .3); }
+  .hc .hc-label { font-size: calc(var(--u) * .62); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; min-width: 0; }
+  .hc .hc-nw { flex: none; white-space: nowrap; }
+  .hc.stack .hc-top { flex-direction: column; align-items: flex-start; gap: 0; }
+  .hc .hc-item { overflow: hidden; }
+  .hc .hc-num { font-size: var(--u); font-variant-numeric: tabular-nums; font-family: "Segoe UI", "Hiragino Sans", "Yu Gothic UI", sans-serif; white-space: nowrap; }
+  .hc .hc-goal { font-size: calc(var(--u) * .5); opacity: .8; }
+  .hc .hc-bar { height: calc(var(--u) * .16); border-radius: 999px; background: rgba(255,255,255,.22); margin-top: calc(var(--u) * .12); overflow: hidden; }
+  .hc .hc-bar i { display: block; height: 100%; width: 0; background: var(--ac); border-radius: 999px; transition: width .3s; }
+  .hc .hc-num.bump { animation: hcBump .35s ease-out; }
+  @keyframes hcBump { 40% { transform: scale(1.25); } }
+  /* ダーク */
+  .cs-dark .hc-item { background: rgba(14,16,24,.85); border-radius: calc(var(--u) * .25); border-left: calc(var(--u) * .12) solid var(--ac); }
+  .cs-dark .hc-num { color: var(--ac); }
+  /* ポップ */
+  .cs-pop .hc-item { background: #fff; color: #2a2a3a; border-radius: calc(var(--u) * .4); border: calc(var(--u) * .08) solid var(--ac); box-shadow: 0 calc(var(--u) * .1) 0 var(--ac); }
+  .cs-pop .hc-num { color: var(--ac); }
+  .cs-pop .hc-bar { background: #eee; }
+  /* ネオン */
+  .cs-neon .hc-item { background: rgba(10,4,24,.8); border: calc(var(--u) * .05) solid var(--ac); border-radius: calc(var(--u) * .25); box-shadow: 0 0 calc(var(--u) * .25) var(--ac); }
+  .cs-neon .hc-num { text-shadow: 0 0 4px #fff, 0 0 calc(var(--u) * .3) var(--ac); }
+  /* ガラス */
+  .cs-glass .hc-item { background: linear-gradient(180deg, rgba(255,255,255,.3), rgba(255,255,255,.1)), rgba(0,0,0,.45); border: 2px solid rgba(255,255,255,.6); border-radius: calc(var(--u) * .3); text-shadow: 0 0 3px rgba(0,0,0,.9), 0 1px 6px rgba(0,0,0,.7); }
+  /* ゆめかわ */
+  .cs-pastel .hc-item { background: linear-gradient(135deg, #ffe3f1, #e8ddff 60%, #d6f1ff); color: #5a3a7c; border-radius: calc(var(--u) * .5); border: 3px solid #fff; }
+  .cs-pastel .hc-num { color: var(--ac); }
+  .cs-pastel .hc-bar { background: rgba(90,58,124,.15); }
+  /* 透明: 文字だけ(縁取り) */
+  .hc.tr .hc-item { background: none !important; border-color: transparent !important; box-shadow: none !important; color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 0 6px #000, 0 2px 8px rgba(0,0,0,.8); }
+
+  /* 操作パネル(OBSのカスタムブラウザドックに置く) */
+  html.panel body > *:not(#panel) { display: none !important; }
+  #panel { display: none; }
+  html.panel #panel { display: block; padding: 10px; font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif; }
+  html.panel, html.panel body { background: #1e2028; color: #f1f2f5; margin: 0; }
+  #panel .pn-row { display: grid; grid-template-columns: auto 1fr auto; gap: 6px; align-items: center; margin-bottom: 10px; }
+  #panel .pn-name { grid-column: 1 / -1; font-size: 14px; overflow-wrap: anywhere; }
+  #panel .pn-num { font-size: 22px; font-weight: bold; width: 100%; min-width: 0; text-align: center; font-variant-numeric: tabular-nums; background: #14161c; color: #fff; border: 1px solid #555; border-radius: 8px; min-height: 44px; }
+  #panel button.reset { border-color: #b3473e; color: #ffb4ab; margin-top: 14px; }
+  #panel button.reset.arm { background: #b3473e; color: #fff; }
+  #panel button { min-width: 48px; min-height: 44px; font-size: 18px; border-radius: 8px; border: 1px solid #555; background: #2c2f3a; color: #fff; cursor: pointer; }
+  #panel button.plus { background: #1f7a4d; border-color: #1f7a4d; }
+  #panel .pn-foot { display: flex; gap: 6px; margin-top: 10px; }
+  #panel .pn-foot button { font-size: 13px; flex: 1; }
+  #panel .pn-note { font-size: 11px; color: #a9adb8; margin: 8px 0 0; line-height: 1.5; }
+
+  /* OBSで読み込んだとき(表示だけ) */
+  html.obs, html.obs body { background: transparent !important; margin: 0; overflow: hidden; height: 100%; }
+  html.obs body > *:not(#obsStage):not(#obsNote) { display: none !important; }
+  #obsStage, #obsNote { display: none; }
+  html.obs #obsStage { display: block; position: fixed; inset: 0; }
+  html.obs.outside, html.obs.outside body { background: #3a3f4a !important; }
+  html.obs.outside #obsStage { inset: 30% 10% auto 10%; height: 120px; }
+  html.obs.outside #obsNote { display: block; position: fixed; left: 8px; bottom: 6px; color: #d7dbe2; font: 12px sans-serif; z-index: 5; }
+</style>
+<!--ANSHIN_CSS_START--><style>:root{--anshin-w:928px;--anshin-pad:16px}.anshin-strip,.anshin{box-sizing:border-box;width:min(var(--anshin-w),calc(100% - 2 * var(--anshin-pad)));margin-left:auto;margin-right:auto}.anshin-strip{list-style:none;margin-top:10px;margin-bottom:0;padding:0;display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;font-size:.8rem;line-height:1.5}.anshin-strip li{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border:1px solid rgba(20,120,90,.45);border-radius:999px;background:rgba(20,120,90,.07)}.anshin-strip li.anshin-more{border:0;background:none;padding:3px 2px}.anshin-strip a,.anshin a{color:inherit}.anshin{margin-top:18px;margin-bottom:18px;padding:14px 18px;border:1px solid rgba(20,120,90,.45);border-radius:10px;background:rgba(20,120,90,.05);font-size:.86rem;line-height:1.7}.anshin h2{font-size:1rem;margin:0 0 6px}.anshin p{margin:0 0 6px}.anshin ul{margin:0;padding-left:1.2em}.anshin li{margin:3px 0}.anshin details{margin-top:6px}.anshin summary{cursor:pointer;font-weight:bold}.anshin .anshin-meta{margin:8px 0 0;font-size:.8rem;opacity:.85}@media print{.anshin,.anshin-strip{display:none!important}}</style><!--ANSHIN_CSS_END-->
+<!--UPSELL_CSS_START--><style>.upsell-top{box-sizing:border-box;width:min(var(--anshin-w,880px),calc(100% - 2 * var(--anshin-pad,16px)));margin:12px auto 0;font-size:.85rem;line-height:1.6}.upsell-top a{color:inherit}.upsell-assure{list-style:none;margin:12px 0 10px;padding:0;display:flex;flex-wrap:wrap;gap:6px 8px;font-size:.8rem;line-height:1.5}.upsell-assure li{padding:3px 10px;border:1px solid rgba(20,120,90,.45);border-radius:12px;background:rgba(20,120,90,.06)}.upsell-terms{margin:8px 0 0;font-size:.78rem;line-height:1.6;opacity:.85}.upsell-toast{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:9999;box-sizing:border-box;width:min(520px,calc(100% - 24px));padding:14px 56px 14px 16px;border-radius:12px;background:#fff;color:#222;border:1px solid #c9c2d6;box-shadow:0 6px 24px rgba(0,0,0,.18);font-size:.88rem;line-height:1.6}.upsell-toast p{margin:0 0 6px;font-weight:bold}.upsell-toast ul{margin:0 0 10px;padding-left:1.2em}.upsell-toast li{margin:2px 0}.upsell-toast .upsell-note{display:block;margin-top:6px;font-size:.75rem;color:#555}.upsell-toast .upsell-go{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:8px;background:#c9283e;color:#fff;font-weight:bold;text-decoration:none}.upsell-toast.upsell-calm .upsell-go{background:#3f4a63}.upsell-toast .upsell-go:focus-visible,.upsell-toast .upsell-x:focus-visible{outline:3px solid #2560c4;outline-offset:2px}.upsell-toast .upsell-x{position:absolute;top:4px;right:4px;width:44px;height:44px;border:0;border-radius:8px;background:transparent;color:#555;font-size:1.3rem;line-height:1;cursor:pointer}.upsell-inline{white-space:nowrap;color:inherit;text-decoration:underline;text-underline-offset:2px}@media print{.upsell-top,.upsell-assure,.upsell-terms,.upsell-toast,.upsell-inline{display:none!important}}</style><!--UPSELL_CSS_END-->
+<!--JSONLD_START--><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"配信カウンターメーカー(OBS Studio用)","url":"https://uuhai0625.github.io/haishin-counter/","description":"OBS Studioのブラウザソースに貼って、勝ち負け・ガチャの回数・死亡回数などを自分で数え、配信画面に出せる無料ツール。わんコメなどの連携なし・登録不要。目標と進み具合のバー・4つまで・5デザインは買い切り版(¥500)。","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","inLanguage":"ja","offers":{"@type":"Offer","price":"0","priceCurrency":"JPY"},"author":{"@type":"Person","name":"uuhai0625","url":"https://uuhai0625.github.io/"}}</script><!--JSONLD_END-->
+</head>
+<body>
+
+<div id="obsStage"></div>
+<p id="obsNote">確認用の表示です(OBSでは外側が透明になり、カウンターはソースの大きさに広がります)。押すと+1、右クリックで-1。</p>
+<div id="panel" role="region" aria-label="カウンターの操作パネル"></div>
+
+<header>
+  <h1>配信カウンターメーカー(OBS Studio用)</h1>
+  <p>勝ち・負け、ガチャの回数、死んだ回数などを自分で数えて、OBSの配信画面に出す。わんコメなどの連携なし、URLを貼るだけ。登録不要・無料</p>
+</header>
+<!--ANSHIN_STRIP_START-->
+<ul class="anshin-strip" aria-label="データの扱い">
+  <li><span aria-hidden="true">✓</span> 入力内容はこの端末の中だけで処理(OBS用URLを除く)</li>
+  <li><span aria-hidden="true">✓</span> 登録・ログイン不要</li>
+  <li><span aria-hidden="true">✓</span> 仕組みを公開中</li>
+  <li class="anshin-more"><a href="#anshin">データの扱いをくわしく</a></li>
+</ul>
+<!--ANSHIN_STRIP_END-->
+<!--UPSELL_TOP_START--><p class="upsell-top no-print" id="upsellTop">このページは無料のまま使えます。機能を増やしたい方は <a href="#pro-section">買い切り版(¥500・1回払い)<span aria-hidden="true"> ↓</span></a></p><!--UPSELL_TOP_END-->
+
+<main>
+  <div class="steps-top" aria-hidden="true"><span>① デザインを選ぶ</span><span>② 数える物の名前を書く</span><span>③ 表示用と操作用のURLをOBSに貼る</span></div>
+
+  <section class="card" id="previewCard">
+    <h2>① デザイン</h2>
+    <fieldset class="plain"><legend id="themeLegend">デザイン(点線の物は買い切り版。押すと見本を表示します)</legend><div class="seg" id="themeSeg"></div></fieldset>
+    <p class="lbl" style="margin:6px 0 0;">プレビュー(数字を押すと+1、右クリックで-1。市松模様の部分は透明になります)</p>
+    <div class="preview-box" id="previewBox"><span class="sample-ribbon hidden" id="sampleRibbon">買い切り版のデザインの見本です</span><div class="pv" id="preview"></div></div>
+  </section>
+
+  <section class="card">
+    <h2>② 数える物</h2>
+    <label class="field"><span class="lbl">数える物の名前(1行に1つ・<span id="itemMax">2</span>つまで・1つ10字まで)</span>
+      <textarea class="notes" id="in-items" placeholder="例)&#10;勝ち&#10;負け"></textarea>
+      <span class="hint">数は名前ごとに覚えます(名前を変えると、その名前の数は0から)。買い切り版は「勝ち/10」のように「/」の後に目標を書くと、「3 / 10」と進み具合のバーが出ます。</span>
+      <span class="hint" id="itemStatus" aria-live="polite"></span>
+    </label>
+    <div class="btn-row" style="margin:0 0 12px;"><button class="btn" type="button" id="newId">新しいカウンターにする(数を別にする)</button><span class="hint" id="idNote" style="align-self:center;"></span></div>
+    <div class="row2">
+      <label class="field"><span class="lbl">並べ方</span>
+        <select id="in-k"><option value="row">横に並べる</option><option value="col">縦に並べる</option></select>
+      </label>
+      <label class="check"><input type="checkbox" id="opt-tr"> 背景を透明にして文字だけ出す(縁取り付き)</label>
+    </div>
+    
+  </section>
+
+  <section class="card">
+    <h2>③ OBSに追加する</h2>
+    <div id="fileModeNote" class="notice hidden">このファイルをパソコンで開いているので、下のURLは「このファイルの場所」になります。OBSでは④の「設定入りHTMLの保存」を使う方法がおすすめです。</div>
+    <p class="lbl" style="margin:0 0 4px;">このURLでOBSに入るデザイン: <span id="urlTheme" style="color:var(--accent-dark);"></span> <span class="hint" id="urlThemeNote" style="display:inline;color:var(--warn-text);"></span></p>
+    <p class="lbl" style="margin:10px 0 4px;border-left:4px solid var(--accent);padding-left:8px;">③-A 配信画面に出す(ソース→「ブラウザ」)</p>
+    <label class="lbl" for="obsUrl">表示用のURL</label>
+    <textarea class="url-box" id="obsUrl" readonly></textarea>
+    <div class="btn-row"><button class="btn primary" type="button" id="copyUrl">表示用のURLをコピー</button><a class="btn" id="openUrl" href="#" target="_blank" rel="noopener">別タブで表示を確認</a></div>
+    <p class="lbl" style="margin:16px 0 4px;border-left:4px solid #8a8f9c;padding-left:8px;">③-B 手元で押す小窓(「ドック」→「カスタムブラウザドック」、使えればこちらが楽)</p>
+    <label class="lbl" for="panelUrl">操作用のURL(配信画面のソースには貼らない)</label>
+    <textarea class="url-box" id="panelUrl" readonly></textarea>
+    <div class="btn-row"><button class="btn" type="button" id="copyPanel">操作用のURLをコピー</button></div>
+    <div class="status" id="copyStatus" role="status"></div>
+    <ol class="steps">
+      <li>OBSの「ソース」の「+」→「ブラウザ」を選び、「URL」に表示用のURLを貼ります(「ローカルファイル」はチェックしない)。横に並べるなら幅<strong>600</strong>・高さ<strong>120</strong>くらい、縦なら幅<strong>320</strong>・高さ<strong>240</strong>くらいから試してください。大きさはソースのプロパティの幅・高さで変えます(角を引っぱると文字がにじみます)。</li>
+      <li>数えるときは、ソースを右クリック→「操作」を開き、カウンターを押すと+1、右クリックで-1になります(この方法はどのOBSでも使えます)。</li>
+      <li>手元の小窓で押したいときは、OBSのメニューの「ドック」→「カスタムブラウザドック」(古い版は「表示」→「ドック」の中)を開き、ドック名(例: カウンター)と③-BのURLを入れて「適用」を押します。小窓の「+1」「-1」で配信画面の数も変わります。<strong>OBSの版や設定によっては、小窓の数が配信画面に届かないことがあります(作者は実機の全部の版では確かめていません)。</strong>届かないときは2の「操作」で数えてください。</li>
+      <li>数はOBSの中のブラウザに保存され、ふつうはOBSを閉じても残ります(OBSのキャッシュを消すと0に戻ります。大事な数は控えておいてください)。名前を変えたときは、2つのURLを両方コピーし直して貼り替えます。</li>
+    </ol>
+    <p class="fine">ゲームの画面を出している間は、マウスで小窓か「操作」を押す必要があります(キーボードのホットキーには対応していません)。2画面目にOBSを出しておくと数えやすくなります。</p>
+    <p class="notice" id="onlineNote">貼るURLが <code>https://uuhai0625.github.io/haishin-counter/</code> で始まっていることを確認してください。表示のたびにこのページを読み込むので、インターネット接続が必要です。</p>
+  </section>
+
+  <section class="card" id="pro-section">
+    <h2>目標と進み具合のバー・4つまで・5デザイン <span class="badge">買い切り版 ¥500</span></h2>
+    <div class="locked-panel">
+      <p>このページの「ダーク」・2つまでのカウンター・操作用の小窓・透明の背景は、そのまま無料で使えます。買い切り版(ダウンロード購入)では、次の機能が増えます:</p>
+      <ul class="feat-list">
+        <li><strong>目標と進み具合のバー</strong>: 「勝ち/10」と書くだけで「3 / 10」とバーが出ます(耐久配信・ガチャ天井・〇勝するまで に)</li>
+        <li><strong>4つまで同時に数える</strong>(無料版は2つ): 勝ち・負け・引き分け、ガチャの回数とSSRの数など</li>
+        <li><strong>デザイン5種すべて</strong>: ダーク(無料)に加えて、ポップ・ネオン・ガラス・ゆめかわ。差し色も推し色に変えられます</li>
+        <li><strong>おまけ: ネットなしで動くHTMLファイルで保存</strong>(このサイトが止まっても使えます。ゲームごとに別のファイル・別の数で持てます)</li>
+      </ul>
+<!--UPSELL_ASSURE_START--><ul class="upsell-assure" aria-label="買い切り版について"><li>¥500(税込)の1回払い・月額なし</li><li>パソコン向けのHTMLファイル(スマホでは開けない機種あり)</li><li>ネットにつながっていなくても動く</li><li>BOOTHで購入(クレジットカード・楽天ペイは手数料なし、コンビニ・銀行払いは別途手数料)</li></ul><!--UPSELL_ASSURE_END-->
+      <a class="buy-btn" href="https://uuhai0625.booth.pm/items/9273753" id="buyLink" target="_blank" rel="noopener">買い切り版を見る(BOOTH・新しいタブ)</a><!--UPSELL_TERMS_START--><p class="upsell-terms">販売者の情報・返品などの販売条件は、BOOTHの商品ページでご確認ください。BOOTHでの購入にはpixivのアカウントが必要です。</p><!--UPSELL_TERMS_END-->
+    </div>
+  </section>
+
+  
+</main>
+
+<!--ANSHIN_START-->
+<section class="anshin" id="anshin" aria-labelledby="anshin-title">
+  <h2 id="anshin-title">データの扱いについて</h2>
+  <p>入力した文字は開発者には届きません。ただしOBSで表示するときは、設定(画面に出す文字を含む)を入れたURLでこのページ(GitHub Pages)を読み込むため、その文字がURLの一部として送られます。</p>
+  <ul>
+    <li>会員登録・ログイン・メールアドレスの入力はありません。</li>
+    <li>自分で確かめたい方へ: 編集画面は、ページを開いたあと機内モードにしてもそのまま使えます(OBSでの表示はネット接続が必要です)。</li>
+  </ul>
+  <details>
+    <summary>もっとくわしく(保存・アクセス解析・公開について)</summary>
+    <ul>
+      <li>保存されるデータは、この端末のこのブラウザの中にだけ残ります(localStorage・sessionStorage)。共用のパソコンでは使い終わったら消してください。</li>
+      <li>例外: OBS用のURLを使う場合、URLに入れた設定(画面に出す文字を含む)がURLの一部としてGitHub Pages(このページの置き場所)に届き、アクセス記録に残る場合があります。個人情報は入れないでください。</li>
+      <li>アクセス解析(Google Analytics)のため、見たページのURL・参照元・端末やブラウザの種類・おおよその地域(IPアドレスから推定)・Cookieの識別子・BOOTHへのリンクのクリック・どのボタンを押したか(回数や選んだ設定を含む)がGoogleに送られます。目的は利用状況の把握です。入力した文字や画像は送りません。(<a href="https://policies.google.com/technologies/partner-sites?hl=ja" target="_blank" rel="noopener">Googleによるデータの使用</a>/<a href="https://tools.google.com/dlpage/gaoptout?hl=ja" target="_blank" rel="noopener">計測を止めるアドオン</a>。止めてもツールはそのまま使えます)</li>
+      <li>表示の見え方は、OBSの設定や配信の画質で変わります。数はこのブラウザ(OBSの中のブラウザを含む)の中にだけ保存されます。</li>
+      <li>処理の中身はすべて公開しています(詳しい方向け: <a href="https://github.com/uuhai0625/haishin-counter" target="_blank" rel="noopener">GitHub</a>)。</li>
+    </ul>
+  </details>
+  <p class="anshin-meta">作っている人: ウーハイ(個人開発)/不具合・ご質問は<a href="https://x.com/uuhai0625" target="_blank" rel="noopener">X(@uuhai0625)</a>へ/<a href="https://uuhai0625.github.io/" target="_blank" rel="noopener">ほかのツール</a>/この説明の更新日: 2026-12-02</p>
+</section>
+<!--ANSHIN_END-->
+
+<footer>
+  <p id="privacyNote">設定と数は、保存したHTMLと、このブラウザ(OBSの中のブラウザを含む)の中にだけ保存されます。開発者には送信されません。</p>
+  <p>OBS・OBS Studio は Wizards of OBS, LLC の商標です。本ツールは OBS Project とは関係のない、個人が制作したツールで、OBS Projectの公式ツールではなく承認も受けていません。デザインはすべてこのツールのために作ったオリジナルです。</p>
+  <p>ほかの無料ツールは<a href="https://uuhai0625.booth.pm/" target="_blank" rel="noopener">BOOTHショップ</a>から。不具合・ご要望は X <a href="https://x.com/uuhai0625" target="_blank" rel="noopener">@uuhai0625</a> まで。</p>
+  <p class="related-tools no-print">関連する無料ツール: <a href="https://uuhai0625.github.io/nagareru-telop/" target="_blank" rel="noopener">流れるテロップメーカー</a> ・ <a href="https://uuhai0625.github.io/riseki-gamen/" target="_blank" rel="noopener">離席画面メーカー</a> ・ <a href="https://uuhai0625.github.io/stream-clock/" target="_blank" rel="noopener">動くデザイン時計</a> ・ <a href="https://uuhai0625.github.io/#free-tools">ツール一覧</a></p>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  var EDITION = "free"; // "full" で買い切り完全版
+  var SELF_HTML = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+
+  function track(name, params) {
+    if (!window.dataLayer) return;
+    (function () { window.dataLayer.push(arguments); })("event", name, params || {});
+  }
+  var $ = function (id) { return document.getElementById(id); };
+
+  // ===== デザイン =====
+  var THEMES = [
+    { key: "dark", label: "ダーク", ac: "#46d18a" },
+    { key: "pop", label: "ポップ", ac: "#c2410c" },
+    { key: "neon", label: "ネオン", ac: "#36e6ff" },
+    { key: "glass", label: "ガラス", ac: "#ffd166" },
+    { key: "pastel", label: "ゆめかわ", ac: "#a8296a" }
+  ];
+  var FREE_THEMES = ["dark"];
+  var PRO_OK = false;
+  
+  var ITEM_MAX = PRO_OK ? 4 : 2;
+  var MAXV = 999999;
+  function theme(k) { return THEMES.filter(function (t) { return t.key === k; })[0] || THEMES[0]; }
+  function usable(k) { return PRO_OK || FREE_THEMES.indexOf(k) >= 0; }
+
+  // ===== 設定(URLのパラメータと相互変換) =====
+  function newId() { var s = ""; for (var i = 0; i < 8; i++) s += "abcdefghijkmnpqrstuvwxyz23456789".charAt(Math.floor(Math.random() * 32)); return s; }
+  var DEF = { th: "dark", l: ["勝ち", "負け"], k: "row", tr: 0, g: [], c: "", id: "", fn: "counter" };
+  var cfg = clone(DEF); cfg.id = newId();
+  function clone(o) { var c = Object.assign({}, o); c.l = (o.l || []).slice(); c.g = (o.g || []).slice(); return c; }
+  function color(v) { return /^#[0-9a-fA-F]{6}$/.test(v || "") ? v.toLowerCase() : ""; }
+  function bit(v, d) { return v === 1 || v === "1" ? 1 : v === 0 || v === "0" ? 0 : d; }
+  function line(v, max) { return typeof v === "string" ? Array.from(v.replace(/[\r\n\t]/g, " ").trim()).slice(0, max).join("") : ""; }
+  function fname(v) { return typeof v === "string" ? v.replace(/[^0-9A-Za-z_-]/g, "").slice(0, 20) : ""; }
+  function list(v) { return Array.isArray(v) ? v : typeof v === "string" ? v.split("\n") : []; }
+  function sanitize(o) {
+    var c = clone(DEF);
+    o = o && typeof o === "object" ? o : {};
+    if (THEMES.some(function (t) { return t.key === o.th; }) && usable(o.th)) c.th = o.th;
+    c.l = list(o.l).map(function (s) { return line(String(s), 10); }).filter(Boolean).slice(0, ITEM_MAX);
+    if (!c.l.length) c.l = DEF.l.slice();
+    c.g = c.l.map(function () { return 0; });
+    c.k = o.k === "col" ? "col" : "row"; c.tr = bit(o.tr, 0);
+    c.id = typeof o.id === "string" && /^[a-z0-9]{4,16}$/.test(o.id) ? o.id : "";
+    if (PRO_OK) {
+      var gl = list(o.g);
+      c.g = c.l.map(function (_, i) { var n = Math.floor(Number(String(gl[i] == null ? "" : gl[i]).trim())); return n > 0 && n <= MAXV ? n : 0; });
+      c.c = color(o.c); c.fn = fname(o.fn) || "counter";
+    }
+    return c;
+  }
+  function toQuery(c, panel) {
+    var p = new URLSearchParams(); p.set(panel ? "panel" : "obs", "1");
+    p.set("id", c.id); p.set("th", c.th); p.set("k", c.k); p.set("l", c.l.join("\n"));
+    if (c.tr) p.set("tr", "1");
+    if (PRO_OK) { if (c.g.some(Boolean)) p.set("g", c.g.join("\n")); if (c.c) p.set("c", c.c); }
+    return p.toString();
+  }
+
+  // ===== 数の保存と同期(同じブラウザの中: OBSのソースとドックは同じ保存場所を使う) =====
+  function key(id) { return "hc_vals_" + id; }
+  // 数は名前ごとに覚える({名前: 数})。名前の並びや数が違うURL同士でも、ほかの数を消さない
+  function readMap(id) {
+    var m = null;
+    try { m = JSON.parse(localStorage.getItem(key(id)) || "{}"); } catch (e) {}
+    return m && typeof m === "object" && !Array.isArray(m) ? m : {};
+  }
+  function clampN(x) { x = Math.floor(Number(x)); return isFinite(x) ? Math.max(-MAXV, Math.min(MAXV, x)) : 0; }
+  function readVals(id, names) { var m = readMap(id); return names.map(function (nm) { return Object.prototype.hasOwnProperty.call(m, "k_" + nm) ? clampN(m["k_" + nm]) : 0; }); }
+  var bc = null;
+  function channel(id) { try { if (!bc && window.BroadcastChannel) bc = new BroadcastChannel("hc_" + id); } catch (e) {} return bc; }
+  function writeVals(id, names, vals) {
+    var m = readMap(id);
+    names.forEach(function (nm, i) { m["k_" + nm] = clampN(vals[i]); });
+    try { localStorage.setItem(key(id), JSON.stringify(m)); } catch (e) {}
+    var ch = channel(id); if (ch) { try { ch.postMessage(1); } catch (e) {} }
+  }
+  function listen(id, names, cb) {
+    var last = JSON.stringify(readVals(id, names));
+    function check() { var v = readVals(id, names), s = JSON.stringify(v); if (s !== last) { last = s; cb(v); } }
+    window.addEventListener("storage", function (e) { if (e.key === key(id)) check(); });
+    var ch = channel(id); if (ch) ch.onmessage = function () { check(); };
+    setInterval(check, 500); // 念のため0.5秒ごとにも見る
+  }
+
+  // ===== カウンターの組み立て =====
+  function el(tag, cls, parent) { var e = document.createElement(tag); if (cls) e.className = cls; if (parent) parent.appendChild(e); return e; }
+  function buildCounter(box, c, vals, onChange) {
+    box.innerHTML = "";
+    var t = theme(c.th);
+    var root = el("div", "hc cs-" + t.key + (c.k === "col" ? " col" : "") + (c.tr ? " tr" : ""), box);
+    root.style.setProperty("--ac", c.c || t.ac);
+    var o = { root: root, items: [] };
+    c.l.forEach(function (name, i) {
+      var it = el("div", "hc-item", root);
+      var top = el("div", "hc-top", it);
+      var lab = el("span", "hc-label", top); lab.textContent = name;
+      var numWrap = el("span", "hc-nw", top);
+      var num = el("span", "hc-num", numWrap);
+      var goal = c.g[i] ? el("span", "hc-goal", numWrap) : null;
+      if (goal) goal.textContent = " / " + c.g[i];
+      var bar = c.g[i] ? el("div", "hc-bar", it) : null;
+      var fill = bar ? el("i", "", bar) : null;
+      if (onChange) {
+        it.title = "押すと+1、右クリックで-1";
+        it.addEventListener("click", function () { onChange(i, 1); });
+        it.addEventListener("contextmenu", function (e) { e.preventDefault(); onChange(i, -1); });
+      }
+      o.items.push({ num: num, fill: fill, goal: c.g[i] || 0, name: name });
+    });
+    o.layout = function () {
+      var w = box.clientWidth || 600, h = box.clientHeight || 120, n = c.l.length;
+      // 1つ分の枠の大きさから、数字の大きさ(--u)を決める
+      var cw = c.k === "col" ? w : w / n, ch = c.k === "col" ? h / n : h;
+      var hasGoal = c.g.some(Boolean);
+      var u = Math.max(12, hasGoal ? Math.min(ch * .42, cw * .16) : Math.min(ch * .55, cw * .22));
+      root.classList.toggle("stack", cw < u * 5 && ch > u * 2.2);
+      root.style.setProperty("--u", u.toFixed(1) + "px");
+      o.fit();
+    };
+    // 数字や名前がはみ出すときは、収まるまで少しずつ小さくする
+    o.fit = function () {
+      var u = parseFloat(root.style.getPropertyValue("--u")) || 40;
+      for (var k = 0; k < 12 && u > 12; k++) {
+        var over = o.items.some(function (it) { var top = it.num.parentNode.parentNode; return top.scrollWidth > top.clientWidth + 1; });
+        if (!over) break;
+        u *= .9; root.style.setProperty("--u", u.toFixed(1) + "px");
+      }
+    };
+    o.paint = function (v, bump) {
+      o.items.forEach(function (it, i) {
+        var s = String(v[i] || 0);
+        if (it.num.textContent !== s) {
+          it.num.textContent = s;
+          if (bump) { it.num.classList.remove("bump"); void it.num.offsetWidth; it.num.classList.add("bump"); }
+        }
+        if (it.fill) it.fill.style.width = Math.max(0, Math.min(100, (v[i] || 0) / it.goal * 100)).toFixed(1) + "%";
+      });
+      if (o.fit && o.lastLen !== v.join(",").length) { o.lastLen = v.join(",").length; o.layout(); }
+      root.setAttribute("aria-label", o.items.map(function (it, i) { return it.name + " " + (v[i] || 0) + (it.goal ? " / " + it.goal : ""); }).join("、"));
+    };
+    root.setAttribute("role", "img");
+    o.layout();
+    o.paint(vals, false);
+    return o;
+  }
+
+  // ===== 表示用・操作用(URLに obs=1 / panel=1、または設定入りHTML) =====
+  var embedded = window.__COUNTER_CFG && typeof window.__COUNTER_CFG === "object" ? window.__COUNTER_CFG : null;
+  var qs = new URLSearchParams(location.search);
+  var isPanel = qs.get("panel") === "1";
+  if (embedded || qs.get("obs") === "1" || isPanel) {
+    var src = {};
+    if (embedded) Object.keys(embedded).forEach(function (k) { if (k !== "__proto__" && k !== "constructor") src[k] = embedded[k]; });
+    else qs.forEach(function (v, k) { if (k !== "__proto__" && k !== "constructor") src[k] = v; });
+    var oc = sanitize(src);
+    if (!oc.id) oc.id = "default";
+    var names = oc.l;
+    var vals = readVals(oc.id, names), undo = null;
+    function setVals(v) { undo = readVals(oc.id, names); writeVals(oc.id, names, v); }
+    function change(i, d) { var v = readVals(oc.id, names); v[i] = clampN(v[i] + d); setVals(v); }
+    if (isPanel) {
+      document.documentElement.classList.add("panel");
+      document.title = "カウンターの操作";
+      var pn = $("panel"), nums = [];
+      names.forEach(function (name, i) {
+        var row = el("div", "pn-row", pn);
+        var nm = el("span", "pn-name", row); nm.textContent = (i < 9 ? (i + 1) + ". " : "") + name;
+        var minus = el("button", "", row); minus.type = "button"; minus.textContent = "-1"; minus.setAttribute("aria-label", name + "を1減らす");
+        var nv = el("input", "pn-num", row); nv.type = "number"; nv.step = "1"; nv.setAttribute("aria-label", name + "の数(打って変えられます)"); nums.push(nv);
+        var plus = el("button", "plus", row); plus.type = "button"; plus.textContent = "+1"; plus.setAttribute("aria-label", name + "を1増やす");
+        minus.addEventListener("click", function () { change(i, -1); show(readVals(oc.id, names)); });
+        plus.addEventListener("click", function () { change(i, 1); show(readVals(oc.id, names)); });
+        nv.addEventListener("change", function () { var v = readVals(oc.id, names); v[i] = clampN(nv.value); setVals(v); show(readVals(oc.id, names)); });
+      });
+      var foot = el("div", "pn-foot", pn);
+      var back = el("button", "", foot); back.type = "button"; back.textContent = "1つ前に戻す";
+      back.addEventListener("click", function () { if (undo) { var u = undo; undo = null; writeVals(oc.id, names, u); show(readVals(oc.id, names)); } });
+      var reset = el("button", "reset", pn); reset.type = "button"; reset.textContent = "全部0に戻す"; reset.style.width = "100%";
+      var armT = null;
+      reset.addEventListener("click", function () {
+        if (!reset.classList.contains("arm")) { reset.classList.add("arm"); reset.textContent = "もう一度押すと0に戻ります"; clearTimeout(armT); armT = setTimeout(function () { reset.classList.remove("arm"); reset.textContent = "全部0に戻す"; }, 3000); return; }
+        clearTimeout(armT); reset.classList.remove("arm"); reset.textContent = "全部0に戻す";
+        setVals(names.map(function () { return 0; })); show(readVals(oc.id, names));
+      });
+      var note = el("p", "pn-note", pn); note.textContent = "この小窓にカーソルがある時は、数字キー1〜" + Math.min(9, names.length) + "で+1、Shift+数字で-1。押した数が配信画面のカウンターに出ます(同じ設定のURL同士でつながります)。";
+      document.addEventListener("keydown", function (e) {
+        if (e.target && e.target.tagName === "INPUT") return;
+        var m = /^Digit([1-9])$/.exec(e.code || ""); if (!m) return;
+        var i = Number(m[1]) - 1; if (i >= names.length) return;
+        e.preventDefault(); change(i, e.shiftKey ? -1 : 1); show(readVals(oc.id, names));
+      });
+      function show(v) { nums.forEach(function (e, i) { if (document.activeElement !== e) e.value = String(v[i]); }); }
+      show(vals);
+      listen(oc.id, names, show);
+      return;
+    }
+    document.documentElement.classList.add("obs");
+    if (qs.get("preview") === "1" && !embedded) document.documentElement.classList.add("outside");
+    document.title = oc.l.join("・");
+    var ob = buildCounter($("obsStage"), oc, vals, function (i, d) { change(i, d); ob.paint(readVals(oc.id, names), true); });
+    listen(oc.id, names, function (v) { ob.paint(v, true); });
+    var rt = null;
+    window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(function () { ob.layout(); }, 150); });
+    return;
+  }
+
+  // ===== 設定画面 =====
+  var previewTheme = cfg.th;
+  var pvVals = [3, 2, 0, 0];
+  function renderThemeSeg() {
+    var box = $("themeSeg"); box.innerHTML = "";
+    THEMES.forEach(function (t) {
+      var lab = el("label", (t.key === previewTheme ? "on" : "") + (usable(t.key) ? "" : " pro"), box);
+      var r = document.createElement("input"); r.type = "radio"; r.name = "themeSeg"; r.value = t.key; r.checked = t.key === previewTheme;
+      r.addEventListener("change", function () {
+        previewTheme = t.key;
+        if (usable(t.key)) cfg.th = t.key;
+        box.querySelectorAll("label").forEach(function (l) { l.classList.toggle("on", l.querySelector("input").checked); });
+        track("theme_select", { theme: t.key, locked: usable(t.key) ? 0 : 1 });
+        update();
+      });
+      lab.appendChild(r);
+      var sp = el("span", "", lab); sp.textContent = t.label;
+      if (!usable(t.key)) { var tg = el("span", "tag", sp); tg.textContent = "買い切り版"; }
+    });
+  }
+  var prev = null;
+  function update() {
+    var pc = clone(cfg); pc.th = previewTheme;
+    prev = buildCounter($("preview"), pc, pvVals.slice(0, pc.l.length), function (i, d) { pvVals[i] += d; prev.paint(pvVals.slice(0, pc.l.length), true); });
+    var sample = previewTheme !== cfg.th;
+    $("sampleRibbon").classList.toggle("hidden", !sample);
+    var base = location.href.split("#")[0].split("?")[0];
+    var url = base + "?" + toQuery(cfg), purl = base + "?" + toQuery(cfg, true);
+    $("obsUrl").value = url; $("panelUrl").value = purl; $("openUrl").href = url + "&preview=1";
+    $("urlTheme").textContent = theme(cfg.th).label;
+    $("urlThemeNote").classList.toggle("hidden", !sample);
+    if (sample) $("urlThemeNote").textContent = "(いまプレビューに出ている「" + theme(previewTheme).label + "」は見本です。OBSには入りません)";
+    
+    try { localStorage.setItem("hc_cfg_v1", JSON.stringify(cfg)); } catch (e) {}
+  }
+  function readItems() {
+    var lines = $("in-items").value.split("\n").map(function (s) { return s.trim(); }).filter(Boolean);
+    var parsed = lines.map(function (s) { var m = /^(.*?)\s*[\/／]\s*(\d{1,6})$/.exec(s); return m && m[1] ? { n: m[1], g: Number(m[2]) } : { n: s, g: 0 }; });
+    var over = lines.length > ITEM_MAX, long = parsed.some(function (x) { return Array.from(x.n).length > 10; });
+    var hasG = parsed.some(function (x) { return x.g; });
+    parsed = parsed.slice(0, ITEM_MAX);
+    cfg.l = parsed.map(function (x) { return line(x.n, 10); });
+    cfg.g = PRO_OK ? parsed.map(function (x) { return x.g > 0 && x.g <= MAXV ? x.g : 0; }) : cfg.l.map(function () { return 0; });
+    if (!cfg.l.length) { cfg.l = DEF.l.slice(); cfg.g = cfg.l.map(function () { return 0; }); }
+    var msg = [];
+    if (over) msg.push(ITEM_MAX + "つ目までを使います" + (PRO_OK ? "" : "(買い切り版は4つまで)"));
+    if (long) msg.push("10字を超えた分は切れます");
+    if (hasG && !PRO_OK) msg.push("目標(「/」の後の数)は買い切り版の機能です");
+    $("itemStatus").textContent = msg.join("。");
+  }
+  function syncForm() {
+    $("in-items").value = cfg.l.map(function (n, i) { return n + (cfg.g[i] ? "/" + cfg.g[i] : ""); }).join("\n"); $("itemMax").textContent = ITEM_MAX; $("in-k").value = cfg.k; $("opt-tr").checked = !!cfg.tr;
+    $("idNote").textContent = "今の番号: " + cfg.id;
+    
+  }
+  $("in-items").addEventListener("input", function () { readItems(); update(); });
+  $("in-k").addEventListener("change", function (e) { cfg.k = e.target.value === "col" ? "col" : "row"; update(); });
+  $("newId").addEventListener("click", function () { cfg.id = newId(); $("idNote").textContent = "今の番号: " + cfg.id + "(URLが変わりました。OBSに貼り直してください)"; update(); track("new_counter", {}); });
+  $("opt-tr").addEventListener("change", function (e) { cfg.tr = e.target.checked ? 1 : 0; update(); });
+  ["obsUrl", "panelUrl"].forEach(function (id) { $(id).addEventListener("focus", function (e) { e.target.select(); }); });
+  var rsz = null;
+  window.addEventListener("resize", function () { clearTimeout(rsz); rsz = setTimeout(function () { if (prev) prev.layout(); }, 150); });
+
+  var copyTimer = null;
+  function copy(id, what) {
+    var st = $("copyStatus"), text = $(id).value;
+    function say(m) { st.textContent = m; clearTimeout(copyTimer); copyTimer = setTimeout(function () { st.textContent = ""; }, 7000); }
+    function done() {
+      var extra = previewTheme !== cfg.th ? "(見本表示中の「" + theme(previewTheme).label + "」は買い切り版のデザインなので、URLは「" + theme(cfg.th).label + "」のままです)" : "";
+      say(what === "panel" ? "操作用のURLをコピーしました。OBSの「ドック」→「カスタムブラウザドック」のURLに貼り付けてください。" : "表示用のURLをコピーしました。OBSのブラウザソースの「URL」に貼り付けてください。" + extra);
+      track("url_copy", { theme: cfg.th, kind: what, items: cfg.l.length });
+    }
+    function fallback() { var ta = $(id); ta.select(); var ok = false; try { ok = document.execCommand("copy"); } catch (e) {} if (ok) done(); else say("コピーできませんでした。URLを選択してコピーしてください。"); }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback); else fallback();
+  }
+  $("copyUrl").addEventListener("click", function () { copy("obsUrl", "display"); });
+  $("copyPanel").addEventListener("click", function () { copy("panelUrl", "panel"); });
+  $("openUrl").addEventListener("click", function () { track("open_preview", { theme: cfg.th }); });
+
+  
+
+  if (EDITION !== "full") {
+    $("privacyNote").innerHTML = '数える物の名前と数は開発者には送信されません。ただしOBSで表示するときは、名前を入れたURLでこのページ(GitHub Pages)を読み込むため、名前がURLの一部として届きます(くわしくは「データの扱いについて」)。数はOBSの中のブラウザに保存されます。この設定ページでは利用状況の把握のためにアクセス解析(Google Analytics)を使っています(OBSで表示するときは使いません)。<a href="https://policies.google.com/technologies/partner-sites?hl=ja" target="_blank" rel="noopener">Googleによるデータの使用について</a>';
+  }
+
+  try {
+    var saved = JSON.parse(localStorage.getItem("hc_cfg_v1") || "null");
+    if (saved && typeof saved === "object" && !Array.isArray(saved)) { var s2 = sanitize(saved); if (!s2.id) s2.id = cfg.id; cfg = s2; }
+  } catch (e) {}
+  previewTheme = cfg.th;
+  syncForm(); renderThemeSeg(); update();
+})();
+</script>
+<!--UPSELL_JS_START-->
+<script>
+(function () {
+  "use strict";
+  var q = new URLSearchParams(location.search);
+  if (q.get("obs") === "1" || document.documentElement.classList.contains("obs")) return;
+  // 小さな案内(トースト)は、買い切り版がパソコン向けなので、マウス操作の広い画面でだけ出す
+  var pc = !!(window.matchMedia && matchMedia("(pointer:fine) and (min-width:720px)").matches);
+  var buy = document.getElementById("buyLink");
+  var pro = document.getElementById("pro-section");
+  if (!buy || !pro) return;
+  var FEATS = [], CALM = false;
+  var path = location.pathname.replace(/index\.html$/, "");
+  var KEY_CLOSED = "upsell_closed_until:" + path, KEY_SHOWN = "upsell_shown:" + path;
+  function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+  function sess(k, v) { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v); } catch (e) { return null; } }
+  function gtagEv(name, p) { if (!window.dataLayer) return; (function () { window.dataLayer.push(arguments); })("event", name, p || {}); }
+
+  var shown = false;
+  function blocked() {
+    if (shown || sess(KEY_SHOWN) === "1") return true;
+    var until = Number(store(KEY_CLOSED) || 0);
+    return until && Date.now() < until;
+  }
+  function feats() {
+    if (FEATS.length) return FEATS;
+    var out = [];
+    var lis = pro.querySelectorAll(".feat-list li");
+    for (var i = 0; i < lis.length && out.length < 3; i++) {
+      var all = lis[i].textContent.replace(/\s+/g, " ").trim();
+      if (/スマホ|HTMLファイル|パソコンで使う/.test(all)) continue;
+      var st = lis[i].querySelectorAll("strong");
+      var t = st.length === 1 ? st[0].textContent : all.split(/[::。]/)[0];
+      t = t.replace(/[((][^()()]*[))]/g, "").replace(/\s+/g, " ").trim();
+      if (t.length > 40) t = t.slice(0, 39) + "…";
+      if (t) out.push(t);
+    }
+    return out;
+  }
+  // 「〜してください」「できません」など、失敗の表示が出ていたら案内しない
+  function failed() {
+    var els = document.querySelectorAll('[role="status"], [role="alert"], [aria-live]');
+    for (var i = 0; i < els.length; i++) {
+      if (pro.contains(els[i]) || !els[i].offsetParent) continue;
+      if (/ください|できません|できませんでした|失敗|ありません|エラー/.test(els[i].textContent)) return true;
+    }
+    return false;
+  }
+  function proVisible() {
+    var r = pro.getBoundingClientRect();
+    return r.top < innerHeight && r.bottom > 0;
+  }
+  function show(trigger) {
+    if (!pc || blocked() || (trigger === "action" && failed()) || proVisible()) return;
+    var list = feats();
+    if (!list.length) return;
+    shown = true;
+    sess(KEY_SHOWN, "1");
+    var box = document.createElement("aside");
+    box.className = "upsell-toast" + (CALM ? " upsell-calm" : "");
+    box.setAttribute("aria-label", "買い切り版のご案内");
+    box.setAttribute("aria-live", "polite");
+    document.body.appendChild(box);
+    var p = document.createElement("p");
+    p.textContent = trigger === "limit" && CALM ? "件数が多いときは、パソコン用の買い切り版(¥500・税込)で続けられます:"
+      : trigger === "limit"
+      ? "この先は買い切り版の機能です。パソコン用の買い切り版(¥500・税込)なら:"
+      : CALM ? "件数が多いときや、香典返しの準備をまとめたいときのために、パソコン用の買い切り版(¥500・税込)もあります:" : "うまくできましたか? パソコン用の買い切り版(¥500・税込)なら、さらに:";
+    var ul = document.createElement("ul");
+    list.forEach(function (t) { var li = document.createElement("li"); li.textContent = t; ul.appendChild(li); });
+    var a = document.createElement("a");
+    a.className = "upsell-go";
+    a.id = "upsellToastLink";
+    a.href = buy.href;
+    a.target = "_blank";
+    a.rel = "noopener";
+    a.textContent = "BOOTHで見る(新しいタブ)";
+    var bg = getComputedStyle(buy).backgroundColor;
+    if (bg && !/rgba?\(0, 0, 0, 0\)|transparent/.test(bg)) a.style.background = bg;
+    var x = document.createElement("button");
+    x.type = "button";
+    x.className = "upsell-x";
+    x.setAttribute("aria-label", "この案内を閉じる");
+    x.textContent = "×";
+    function close(remember) {
+      if (box.parentNode) box.parentNode.removeChild(box);
+      document.removeEventListener("keydown", onKey);
+      if (remember) store(KEY_CLOSED, String(Date.now() + 7 * 864e5));
+    }
+    // Escはページ側の操作(選択解除など)にも使われるので、案内の中にフォーカスがある時だけ閉じる
+    function onKey(e) { if (e.key === "Escape" && box.contains(document.activeElement)) close(true); }
+    x.addEventListener("click", function () { close(true); });
+    a.addEventListener("click", function () { setTimeout(function () { close(false); }, 0); });
+    document.addEventListener("keydown", onKey);
+    setTimeout(function () {
+      var note = document.createElement("small");
+      note.className = "upsell-note";
+      note.textContent = "スマホではファイルを開けない機種があります";
+      box.appendChild(x); box.appendChild(p); box.appendChild(ul); box.appendChild(a); box.appendChild(note);
+    }, 50);
+    gtagEv("upsell_show", { trigger: trigger });
+  }
+
+  // 保存・コピー・印刷・書き出しを押した直後(結果を受け取れたタイミング)
+  var OK = /保存|コピー|印刷|書き出|ダウンロード|共有|PDF/;
+  var NG = /読み込|リセット|消|削除|このブラウザに保存|確認|イメージを見る|戻/;
+  document.addEventListener("click", function (e) {
+    var el = e.target && e.target.closest ? e.target.closest("button, a[download], input[type=button], input[type=submit]") : null;
+    if (!el || el.closest("#pro-section, .upsell-toast, #anshin")) return;
+    var label = (el.textContent || el.value || "").replace(/\s+/g, " ");
+    if (!OK.test(label) || NG.test(label)) return;
+    setTimeout(function () { show("action"); }, 1500);
+  }, true);
+
+  // 無料版の上限まわり
+  // (1) ページが出す「買い切り版」の一文に、購入欄へのリンクを足す(スマホでも)。🔒のタブは薄く表示されているので入れない
+  // (2) 案内(パソコンのみ)は、はっきりした合図のときだけ出す: 🔒のクリック・買い切り版にふれたalert・
+  //     初めて出た「〜まで/のみ/以降/入っていません」の上限の一文(計算のたびに出る誘導文や、同じ文の描き直しでは出さない)
+  var SKIP = "#pro-section, .upsell-toast, .upsell-top, #anshin, a, button, label, select, option, h1, h2, h3, .badge, header, footer, nav, textarea, pre, code, [contenteditable], svg";
+  var LIMIT = /まで|のみ|以降|入っていません/;
+  var seenText = {}, ready = false;
+  function goPro(e) {
+    if (e) e.preventDefault();
+    pro.setAttribute("tabindex", "-1");
+    pro.scrollIntoView({ behavior: "smooth", block: "start" });
+    pro.focus({ preventScroll: true });
+  }
+  function linkify(root, deep) {
+    var limitHit = false;
+    var els = root.matches("p, div, span, li") ? [root] : [];
+    if (deep) els = els.concat([].slice.call(root.querySelectorAll("p, div, span, li")));
+    els.forEach(function (el) {
+      if (el.closest(SKIP) || el.closest('[role="radio"], [role="option"], [role="tab"], [role="button"], [tabindex]:not([tabindex="-1"])') || el.querySelector("a, button, p, div, li, input, label")) return;
+      // 選択肢の「○○(買い切り版)」ではなく、文として買い切り版にふれている要素だけ
+      var own = "";
+      for (var n = el.firstChild; n; n = n.nodeType === 1 && n.className === "upsell-inline" ? null : n.nextSibling) if (n.nodeType === 3) own += n.nodeValue;
+      own = own.trim();
+      if (own.indexOf("買い切り版") < 0 || /[((]買い切り版[))]$/.test(own) || /^🔒/.test(own)) return;
+      var key = own.replace(/\d+/g, "#");
+      if (ready && !seenText[key] && LIMIT.test(own) && !el.closest(".teaser, #teaser, [id$=teaser], #tz")) limitHit = true;
+      seenText[key] = 1;
+      if (el.querySelector(".upsell-inline")) return;
+      var a = document.createElement("a");
+      a.className = "upsell-inline";
+      a.href = "#pro-section";
+      a.setAttribute("aria-label", "くわしく:買い切り版の説明へ移動");
+      a.textContent = "くわしく";
+      var ar = document.createElement("span");
+      ar.setAttribute("aria-hidden", "true");
+      ar.textContent = " ↓";
+      a.appendChild(ar);
+      a.addEventListener("click", goPro);
+      el.appendChild(document.createTextNode(" "));
+      el.appendChild(a);
+    });
+    return limitHit;
+  }
+  linkify(document.body, true);
+  setTimeout(function () { ready = true; }, 1500);
+  var topLink = document.querySelector("#upsellTop a");
+  if (topLink) topLink.addEventListener("click", goPro);
+  new MutationObserver(function (ms) {
+    // 変わったところだけを調べる(足された要素はその中も、文字の変更は親要素だけ)
+    var hit = false, done = new Set();
+    function check(t, deep) {
+      if (!t || t.nodeType !== 1 || done.has(t) || t.closest(".upsell-toast")) return;
+      done.add(t);
+      if (linkify(t, deep)) hit = true;
+    }
+    ms.forEach(function (m) {
+      if (m.type === "characterData") { check(m.target.parentNode, false); return; }
+      check(m.target, false);
+      for (var i = 0; i < m.addedNodes.length; i++) if (m.addedNodes[i].nodeType === 1) check(m.addedNodes[i], true);
+    });
+    if (hit) setTimeout(function () { show("limit"); }, 800);
+  }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  document.addEventListener("click", function (e) {
+    var el = e.target && e.target.closest ? e.target.closest("button, div, span, li") : null;
+    var first = el && el.firstChild && el.firstChild.nodeType === 3 ? el.firstChild.nodeValue : "";
+    if (!/^\s*🔒/.test(first) || e.target.closest("#pro-section")) return;
+    if (pc) setTimeout(function () { show("limit"); }, 300); else goPro();
+  }, true);
+  var origAlert = window.alert;
+  window.alert = function (msg) {
+    var r = origAlert.apply(window, arguments);
+    if (/買い切り版/.test(String(msg))) setTimeout(function () { show("limit"); }, 300);
+    return r;
+  };
+})();
+</script>
+<!--UPSELL_JS_END-->
+</body>
+</html>
